@@ -336,13 +336,15 @@ Item {
       waitForEnd: true
 
       onStreamFinished: {
+        // The plugin can be torn down (shell hot reload) while hyprctl runs.
+        if (!root) return
         var out = String(text || "").trim()
         root.hooked = root.hookWanted && out === "ok"
         if (out !== "ok") console.warn("omathock: hyprctl repl:", out)
       }
     }
 
-    onExited: if (root.hookDirty) { root.hookDirty = false; root.syncHook() }
+    onExited: if (root && root.hookDirty) { root.hookDirty = false; root.syncHook() }
   }
 
   Process {
@@ -460,6 +462,7 @@ Item {
     command: ["omarchy-hyprland-session-locked"]
 
     onExited: function(exitCode) {
+      if (!root) return
       // 0 locked, 1 unlocked, anything else undetermined, which drops back to
       // not knowing rather than standing on a stale answer. `locked` is
       // assigned before `lockKnown`: the other order lets hookWanted see a
